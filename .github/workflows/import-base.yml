@@ -1,0 +1,30 @@
+name: Import FireRed source
+on:
+  workflow_dispatch:
+    inputs:
+      upstream_ref:
+        description: 'pret/pokefirered commit or branch'
+        required: true
+        default: master
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Import upstream into review branch
+        env:
+          UPSTREAM_REF: ${{ inputs.upstream_ref }}
+        run: |
+          set -euo pipefail
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git remote add upstream https://github.com/pret/pokefirered.git
+          git fetch upstream "$UPSTREAM_REF"
+          git switch -c foundation/upstream-${GITHUB_RUN_ID}
+          git merge --allow-unrelated-histories --no-commit -X theirs FETCH_HEAD
+          git show HEAD:README.md > REMASTER.md
+          git add -A
+          git commit -m "Import pret/pokefirered foundation"
+          git push origin HEAD
